@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrudeWatch — Oil Trading Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#08090b;--sur:#0d0f12;--card:#111417;--bor:#1c2028;--or:#e8650a;--ord:rgba(232,101,10,0.12);--org:rgba(232,101,10,0.25);--am:#d4a017;--rd:#d93025;--gr:#1fa362;--tx:#ddd8cc;--mu:#5a5e68;--st:#8a9099}
+body{background:var(--bg);color:var(--tx);font-family:'Barlow',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--or)}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* TICKER */
+#ticker{background:var(--sur);border-bottom:1px solid var(--bor);height:34px;display:flex;align-items:center;overflow:hidden;flex-shrink:0}
+.tlabel{background:var(--or);color:var(--bg);font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:2px;padding:0 14px;height:100%;display:flex;align-items:center;flex-shrink:0}
+.tscroll{overflow:hidden;flex:1}
+.tcontent{display:inline-block;animation:ticker 35s linear infinite;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:500;color:var(--st);padding-left:32px;white-space:nowrap}
+.up{color:var(--gr)}.dn{color:var(--rd)}
+
+/* HEADER */
+#header{padding:12px 20px;border-bottom:1px solid var(--bor);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;flex-shrink:0;background:var(--sur)}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:3px;color:var(--tx);line-height:1}
+.logo span{color:var(--or)}
+.logotag{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--mu);border-left:2px solid var(--or);padding-left:9px;margin-left:12px}
+.panels{display:flex;gap:2px;flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--bor);padding:5px 12px;min-width:88px;position:relative}
+.plabel{font-family:'Barlow Condensed',sans-serif;font-size:8px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--mu);margin-bottom:2px}
+.pprice{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1px;line-height:1}
+.pchg{font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:600;margin-top:1px}
+.clock{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:var(--or);line-height:1;text-align:right}
+.date{font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:2px;color:var(--mu);margin-top:2px;text-align:right}
+
+/* SEARCH */
+#searchbar{padding:8px 20px;border-bottom:1px solid var(--bor);background:var(--bg);display:flex;gap:8px;flex-shrink:0}
+#search{flex:1;background:var(--card);border:1px solid var(--bor);border-left:3px solid var(--or);color:var(--tx);padding:9px 14px;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:500;outline:none}
+#search::placeholder{color:var(--mu)}
+#fetchbtn{background:var(--or);color:var(--bg);border:none;padding:9px 20px;cursor:pointer;font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:2px}
+#fetchbtn:disabled{opacity:0.5;cursor:not-allowed}
+
+/* FEED */
+#feed{flex:1;overflow-y:auto;padding:14px 20px}
+.forecast{background:var(--card);border:1px solid var(--bor);border-top:3px solid var(--or);padding:14px 18px;margin-bottom:14px;animation:slideIn 0.4s ease;display:none}
+.ftitle{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:3px;color:var(--or);display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.aibadge{background:var(--ord);border:1px solid var(--org);color:var(--or);font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:700;letter-spacing:2px;padding:1px 6px}
+.fgrid{display:grid;grid-template-columns:100px 120px 1fr;gap:12px}
+.fmlabel{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--mu);margin-bottom:3px}
+.fmval{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;line-height:1}
+.fmsub{font-family:'Barlow Condensed',sans-serif;font-size:10px;color:var(--mu);margin-top:1px}
+.fcomment{font-family:'Barlow Condensed',sans-serif;font-size:12px;color:var(--st);line-height:1.6;border-left:2px solid var(--bor);padding-left:12px}
+.sentbar-wrap{margin-top:10px;padding-top:10px;border-top:1px solid var(--bor)}
+.sentbar{height:4px;background:var(--bor);display:flex;gap:1px;overflow:hidden;margin-top:5px}
+.bar-bull{background:var(--gr);transition:width 0.8s ease}
+.bar-neu{background:var(--mu);transition:width 0.8s ease}
+.bar-bear{background:var(--rd);transition:width 0.8s ease}
+.sentlabels{display:flex;justify-content:space-between;margin-top:4px;font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:1px}
+
+.feedbar{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--bor)}
+.feedtitle{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px}
+.feedmeta{font-family:'Barlow Condensed',sans-serif;font-size:10px;color:var(--mu);letter-spacing:1px;text-transform:uppercase}
+
+.card{background:var(--card);border:1px solid var(--bor);border-left:4px solid transparent;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:2px;animation:slideIn 0.3s ease both;transition:background 0.15s}
+.card:hover{background:#161a1f}
+.card.bullish{border-left-color:var(--gr)}
+.card.bearish{border-left-color:var(--rd)}
+.card.neutral{border-left-color:var(--mu)}
+.card.alertmatch{border-left-color:var(--am);background:rgba(212,160,23,0.04)}
+.cmeta{display:flex;align-items:center;gap:7px;margin-bottom:5px;flex-wrap:wrap}
+.csource{font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:2px;color:var(--or)}
+.ctime{font-family:'Barlow Condensed',sans-serif;font-size:10px;color:var(--mu);letter-spacing:1px}
+.cregion{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--st);background:var(--sur);border:1px solid var(--bor);padding:1px 5px}
+.cheadline{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;line-height:1.25;margin-bottom:4px}
+.csummary{font-size:12px;color:var(--st);line-height:1.6}
+.ctags{margin-top:6px;display:flex;gap:4px;flex-wrap:wrap}
+.ctag{font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--mu);border:1px solid var(--bor);padding:1px 5px}
+.cright{text-align:right;flex-shrink:0}
+.ibadge{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;line-height:1}
+.ilabel{font-family:'Barlow Condensed',sans-serif;font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--mu);margin-top:2px}
+.ivalue{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;margin-top:3px}
+
+.loading{display:flex;flex-direction:column;align-items:center;padding:60px 0;gap:14px}
+.ring{width:40px;height:40px;border:3px solid var(--bor);border-top-color:var(--or);border-radius:50%;animation:spin 0.8s linear infinite}
+.ltxt{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:4px;color:var(--mu)}
+.lstep{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--mu);letter-spacing:1px}
+.empty{text-align:center;padding:60px 0}
+.eicon{font-size:38px;margin-bottom:14px;opacity:0.4}
+.etitle{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;color:var(--st);margin-bottom:8px}
+.esub{font-size:13px;color:var(--mu);line-height:1.8}
+.errbox{background:rgba(217,48,37,0.08);border:1px solid rgba(217,48,37,0.3);border-left:3px solid var(--rd);padding:12px 16px;margin-bottom:10px}
+.errtitle{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:var(--rd);margin-bottom:4px}
+.errmsg{font-family:'Barlow Condensed',sans-serif;font-size:12px;color:var(--st);line-height:1.6}
+
+/* BOTTOM */
+#bottom{background:var(--sur);border-top:1px solid var(--bor);flex-shrink:0}
+.tabs{display:flex;border-bottom:1px solid var(--bor)}
+.tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--mu);font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:2px;padding:8px 14px;cursor:pointer;margin-bottom:-1px}
+.tab.active{border-bottom-color:var(--or);color:var(--or)}
+.tabsrc{font-family:'Barlow Condensed',sans-serif;font-size:10px;color:var(--mu);letter-spacing:1px;padding:8px 14px;margin-left:auto;align-self:center}
+.tabcontent{padding:8px 16px;max-height:90px;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--bor);color:var(--mu);padding:5px 10px;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;background:var(--bg);white-space:nowrap;transition:all 0.15s}
+.chip:hover,.chip.active{border-color:var(--or);color:var(--or);background:var(--ord)}
+.kwtag{border:1px solid var(--bor);color:var(--st);padding:4px 9px;font-family:'Barlow Condensed',sans-serif;font-size:11px;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;gap:5px;background:var(--bg);white-space:nowrap}
+.kwtag.active{border-color:var(--or);color:var(--or);background:var(--ord)}
+.kwtag .x{color:var(--mu);font-size:13px}
+.mininput{background:var(--bg);border:1px solid var(--bor);color:var(--tx);padding:5px 9px;font-family:'Barlow Condensed',sans-serif;font-size:12px;outline:none;width:130px}
+.minibtn{border:none;padding:5px 12px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700}
+.toggle{width:30px;height:16px;position:relative;cursor:pointer;border:none;transition:background 0.2s;flex-shrink:0}
+.toggle::after{content:'';position:absolute;width:8px;height:8px;background:#fff;top:4px;transition:left 0.2s}
+.toggle.on{background:var(--or)}.toggle.on::after{left:18px}
+.toggle.off{background:var(--bor)}.toggle.off::after{left:4px}
+.srcrow{display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}
+.srcname{font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:500}
+.alertbox{background:var(--ord);border:1px solid var(--org);border-left:3px solid var(--or);padding:4px 10px;font-family:'Barlow Condensed',sans-serif;font-size:11px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.alx{color:var(--mu);cursor:pointer;font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="ticker">
+  <div class="tlabel">LIVE</div>
+  <div class="tscroll">
+    <span class="tcontent">
+      BRENT CRUDE <span class="dn">$87.34 ▼ -1.42%</span> &nbsp;|&nbsp;
+      WTI CRUDE <span class="dn">$83.21 ▼ -1.18%</span> &nbsp;|&nbsp;
+      NATURAL GAS <span class="up">$2.84 ▲ +2.11%</span> &nbsp;|&nbsp;
+      HEATING OIL <span class="up">$2.71 ▲ +0.87%</span> &nbsp;|&nbsp;
+      RBOB GASOLINE <span class="dn">$2.54 ▼ -0.63%</span> &nbsp;|&nbsp;
+      DUBAI CRUDE <span class="dn">$86.80 ▼ -1.30%</span> &nbsp;|&nbsp;
+      OPEC BASKET <span class="dn">$85.92 ▼ -1.55%</span> &nbsp;|&nbsp;
+      BRENT CRUDE <span class="dn">$87.34 ▼ -1.42%</span> &nbsp;|&nbsp;
+      WTI CRUDE <span class="dn">$83.21 ▼ -1.18%</span> &nbsp;|&nbsp;
+      NATURAL GAS <span class="up">$2.84 ▲ +2.11%</span>
+    </span>
+  </div>
+</div>
+
+<div id="header">
+  <div style="display:flex;align-items:baseline">
+    <div class="logo">Crude<span>Watch</span></div>
+    <div class="logotag">Oil Trading<br>Intelligence</div>
+  </div>
+  <div class="panels">
+    <div class="panel" style="border-bottom:2px solid #e8650a">
+      <div class="plabel">Brent Crude</div>
+      <div class="pprice" style="color:#e8650a">$87.34</div>
+      <div class="pchg dn">▼ -1.42%</div>
+    </div>
+    <div class="panel" style="border-bottom:2px solid #d4a017">
+      <div class="plabel">WTI Crude</div>
+      <div class="pprice" style="color:#d4a017">$83.21</div>
+      <div class="pchg dn">▼ -1.18%</div>
+    </div>
+    <div class="panel" style="border-bottom:2px solid #8a9099">
+      <div class="plabel">Nat. Gas</div>
+      <div class="pprice" style="color:#8a9099">$2.84</div>
+      <div class="pchg up">▲ +2.11%</div>
+    </div>
+    <div class="panel" style="border-bottom:2px solid #5a5e68">
+      <div class="plabel">B/W Spread</div>
+      <div class="pprice" style="color:#5a5e68">$4.13</div>
+      <div class="pchg dn">▼ -0.24</div>
+    </div>
+  </div>
+  <div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date"></div>
+  </div>
+</div>
+
+<div id="searchbar">
+  <input id="search" type="text" placeholder="Search oil markets, OPEC, pipelines, refineries...">
+  <button id="fetchbtn" onclick="doFetch()">SCAN FEED</button>
+</div>
+
+<div id="feed">
+  <div class="forecast" id="forecast">
+    <div class="ftitle">⚡ AI MARKET FORECAST <span class="aibadge">CLAUDE AI</span></div>
+    <div class="fgrid">
+      <div>
+        <div class="fmlabel">Market Bias</div>
+        <div class="fmval" id="fbias">—</div>
+        <div class="fmsub" id="fstrength"></div>
+      </div>
+      <div>
+        <div class="fmlabel">Brent Target</div>
+        <div class="fmval" style="color:#e8650a" id="ftarget">—</div>
+        <div class="fmsub">7-day range</div>
+      </div>
+      <div class="fcomment" id="fcomment"></div>
+    </div>
+    <div class="sentbar-wrap">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:9px;font-weight:600;letter-spacing:3px;color:#5a5e68;text-transform:uppercase">Sentiment Distribution</div>
+      <div class="sentbar">
+        <div class="bar-bull" id="bbull" style="width:0%"></div>
+        <div class="bar-neu"  id="bneu"  style="width:0%"></div>
+        <div class="bar-bear" id="bbear" style="width:0%"></div>
+      </div>
+      <div class="sentlabels">
+        <span style="color:#1fa362" id="lbull">BULLISH 0%</span>
+        <span style="color:#5a5e68" id="lneu">NEUTRAL 0%</span>
+        <span style="color:#d93025" id="lbear">BEARISH 0%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="feedbar">
+    <div class="feedtitle" id="feedtitle">OIL MARKET INTELLIGENCE</div>
+    <div class="feedmeta" id="feedmeta"></div>
+  </div>
+
+  <div id="cards">
+    <div class="empty">
+      <div class="eicon">🛢️</div>
+      <div class="etitle">Awaiting Signal</div>
+      <div class="esub">Pick a topic below or press <b style="color:#e8650a">SCAN FEED</b><br>to load AI-analysed oil market news.</div>
+    </div>
+  </div>
+</div>
+
+<div id="bottom">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('filters',this)">TOPIC FILTERS</button>
+    <button class="tab" onclick="switchTab('keywords',this)">KEYWORDS</button>
+    <button class="tab" onclick="switchTab('sources',this)">SOURCES</button>
+    <button class="tab" onclick="switchTab('alerts',this)">⚡ ALERTS</button>
+    <div class="tabsrc" id="srclabel">3 SOURCES ACTIVE</div>
+  </div>
+  <div class="tabcontent" id="tabcontent"></div>
+</div>
+
+<script>
+const API_KEY = "YOUR_API_KEY_HERE";
+const PRESETS = ["OPEC+","Geopolitics","Refinery","Pipeline","Tanker","Sanctions","EIA Data","Shale","Iran","Russia","China","Libya"];
+const SOURCES = [{n:"Reuters Energy",on:true},{n:"Platts S&P",on:true},{n:"Bloomberg NEF",on:true},{n:"ICIS",on:false},{n:"Argus Media",on:false},{n:"Energy Intelligence",on:false}];
+let keywords = ["Brent","OPEC","Saudi Arabia"];
+let alerts = ["Brent > $90","WTI < $80"];
+let activeKw = null, activePreset = null, currentTab = "filters";
+
+const NEWS_DB = {
+  "opec":[
+    {headline:"OPEC+ Extends 2.2 Million bpd Voluntary Cuts Through Q3 2026",source:"Reuters Energy",time:"45m ago",summary:"The alliance confirmed output reduction extension at its latest ministerial meeting. Saudi Arabia and Russia reaffirmed individual 500,000 bpd cuts, citing need to support market stability against rising non-OPEC supply.",sentiment:"bullish",impact:"+$2.10",region:"Global",tags:["OPEC+","Saudi Arabia","Supply"]},
+    {headline:"Iraq Faces Pressure Over OPEC Quota Compliance After Output Spike",source:"Platts S&P",time:"2h ago",summary:"Iraq's oil ministry acknowledged production running above its OPEC+ quota in March, triggering calls for compensatory cuts.",sentiment:"bearish",impact:"-$0.80",region:"Middle East",tags:["Iraq","OPEC+","Compliance"]},
+    {headline:"UAE Secures Higher Baseline in OPEC+ Negotiations, Adding 200,000 bpd Quota",source:"Bloomberg NEF",time:"4h ago",summary:"Abu Dhabi successfully lobbied to have its production quota raised following completion of capacity expansion at the Murban field.",sentiment:"bearish",impact:"-$1.20",region:"Middle East",tags:["UAE","OPEC+","Capacity"]},
+  ],
+  "geopolitics":[
+    {headline:"U.S. Slaps Fresh Sanctions on Iranian Shadow Fleet, Targeting 12 Tankers",source:"Reuters Energy",time:"1h ago",summary:"The U.S. Treasury designated a dozen vessels linked to Iranian crude exports to China, complicating Iran's ability to monetise 1.3 million bpd of oil exports.",sentiment:"bullish",impact:"+$2.40",region:"Middle East",tags:["Iran","Sanctions","Tanker"]},
+    {headline:"Houthi Attacks Disrupt Red Sea Tanker Traffic; Insurance Surcharges Hit 1.5%",source:"Platts S&P",time:"3h ago",summary:"Ongoing Houthi attacks on shipping continued to divert tanker routes around the Cape of Good Hope. War risk insurance premiums climbed to 1.5% of vessel value.",sentiment:"bullish",impact:"+$1.90",region:"Middle East",tags:["Red Sea","Tanker","Geopolitics"]},
+  ],
+  "shale":[
+    {headline:"Permian Basin Output Hits Record 6.2 Million bpd, EIA Forecasts Further Gains",source:"Reuters Energy",time:"3h ago",summary:"U.S. shale production in the Permian Basin reached a new monthly record per EIA's Drilling Productivity Report. Further growth of 150,000 bpd projected through Q2.",sentiment:"bearish",impact:"-$1.50",region:"North America",tags:["Permian","Shale","EIA"]},
+  ],
+  "sanctions":[
+    {headline:"Venezuelan Crude Exports Resume as U.S. Extends Chevron Waiver for Six Months",source:"Reuters Energy",time:"1h ago",summary:"The administration renewed Chevron's licence to operate in Venezuela for six months, allowing 200,000 bpd of Venezuelan crude to flow to U.S. refineries.",sentiment:"bearish",impact:"-$0.80",region:"Latin America",tags:["Venezuela","Sanctions","Chevron"]},
+    {headline:"Iran Oil Output Climbs to 3.3 Million bpd Despite U.S. Maximum Pressure",source:"Bloomberg NEF",time:"4h ago",summary:"Iran's crude production rose to its highest since 2018 as Chinese independent refiners continued purchasing discounted Iranian barrels despite sanctions.",sentiment:"bearish",impact:"-$1.30",region:"Middle East",tags:["Iran","Sanctions","Supply"]},
+  ],
+  "refinery":[
+    {headline:"Valero's Port Arthur Refinery Resumes Full Operations After Freeze Shutdown",source:"Reuters Energy",time:"2h ago",summary:"Valero confirmed its 335,000 bpd Port Arthur refinery returned to normal operations following a cold snap that forced a partial shutdown.",sentiment:"bearish",impact:"-$0.50",region:"North America",tags:["Refinery","Gasoline","Valero"]},
+    {headline:"European Refinery Margins Collapse to $4/bbl as Diesel Glut Weighs on Crack Spreads",source:"Bloomberg NEF",time:"8h ago",summary:"Refining margins in Northwest Europe fell to their lowest in two years as diesel inventories remained 8% above the five-year average.",sentiment:"bearish",impact:"-$1.10",region:"Europe",tags:["Refinery","Diesel","Margins"]},
+  ],
+  "pipeline":[
+    {headline:"Kazakhstan's CPC Pipeline Resumes After 3-Day Weather-Related Disruption",source:"Reuters Energy",time:"3h ago",summary:"The Caspian Pipeline Consortium's Novorossiysk terminal resumed normal loading after storm suspension. About 2 million barrels of exports were delayed.",sentiment:"bearish",impact:"-$0.70",region:"Russia/CIS",tags:["Kazakhstan","CPC","Pipeline"]},
+  ],
+  "tanker":[
+    {headline:"VLCC Rates Surge to $80,000/Day as Middle East Export Demand Spikes",source:"Platts S&P",time:"2h ago",summary:"Very Large Crude Carrier day rates on the Middle East Gulf to China route jumped to $80,000/day, highest since October, driven by Saudi Aramco spot cargoes.",sentiment:"bullish",impact:"+$0.60",region:"Middle East",tags:["VLCC","Tanker","Freight"]},
+  ],
+  "iran":[
+    {headline:"Iran Nuclear Talks Stall; Oil Markets Brace for Prolonged Sanctions",source:"Reuters Energy",time:"1h ago",summary:"Diplomatic sources confirmed nuclear negotiations hit an impasse, reducing prospects for a sanctions relief deal that could add 1+ million bpd to global supply.",sentiment:"bullish",impact:"+$1.80",region:"Middle East",tags:["Iran","Nuclear","Sanctions"]},
+  ],
+  "russia":[
+    {headline:"Baltic Sea Russian Crude Loadings Drop 12% in March on Sanctions Pressure",source:"Bloomberg NEF",time:"6h ago",summary:"Russian crude loadings from Baltic Sea ports fell sharply as G7 price cap enforcement tightened and shipping companies withdrew from Russian trade.",sentiment:"bullish",impact:"+$0.80",region:"Europe",tags:["Russia","Baltic","Supply"]},
+  ],
+  "china":[
+    {headline:"China Crude Imports Hit 11.8 Million bpd in March, Highest Since November",source:"Bloomberg NEF",time:"2h ago",summary:"Preliminary Chinese customs data showed crude oil imports surging to their highest in four months, driven by independent refiners restocking ahead of summer.",sentiment:"bullish",impact:"+$1.60",region:"Asia Pacific",tags:["China","Imports","Demand"]},
+  ],
+  "libya":[
+    {headline:"Libyan Output Drops to 700,000 bpd After Force Majeure at Es Sider Terminal",source:"Platts S&P",time:"3h ago",summary:"Libya's National Oil Corporation declared force majeure at the Es Sider export terminal following pipeline vandalism. Production curtailed for 2-3 weeks.",sentiment:"bullish",impact:"+$1.80",region:"Africa",tags:["Libya","Force Majeure","Supply"]},
+  ],
+  "eia":[
+    {headline:"EIA Short-Term Energy Outlook Raises 2026 Brent Forecast to $85/bbl",source:"Reuters Energy",time:"1h ago",summary:"The EIA's monthly STEO revised its average Brent crude price forecast upward by $3/bbl for 2026, citing tighter OPEC+ compliance and stronger demand.",sentiment:"bullish",impact:"+$1.00",region:"Global",tags:["EIA","STEO","Forecast"]},
+  ],
+  "default":[
+    {headline:"Brent Crude Falls Below $88 as Dollar Strengthens on Hawkish Fed Signals",source:"Reuters Energy",time:"30m ago",summary:"Brent futures slid for a second session as a stronger dollar and signals of delayed Fed rate cuts weighed on commodity markets broadly.",sentiment:"bearish",impact:"-$1.40",region:"Global",tags:["Brent","USD","Fed"]},
+    {headline:"Saudi Aramco Raises Official Selling Price for Arab Light to Asia by $0.50/bbl",source:"Platts S&P",time:"2h ago",summary:"Saudi Aramco increased its OSP for Arab Light crude to Asian buyers for May loading by 50 cents/bbl, reflecting tighter spot market conditions.",sentiment:"bullish",impact:"+$0.40",region:"Middle East",tags:["Saudi Arabia","OSP","Asia"]},
+    {headline:"Goldman Sachs Maintains $95 Brent Year-End Target Despite Q1 Weakness",source:"Bloomberg NEF",time:"3h ago",summary:"Goldman Sachs commodity strategists reiterated their bullish Brent forecast, arguing OPEC+ discipline combined with recovering Chinese demand will tighten balances in H2 2026.",sentiment:"bullish",impact:"+$0.80",region:"Global",tags:["Goldman","Forecast","Brent"]},
+    {headline:"Cushing Crude Inventories at 20-Year Seasonal Low, Boosting WTI Premium",source:"Platts S&P",time:"13h ago",summary:"Stocks at Cushing, Oklahoma fell to their lowest seasonal level in two decades, narrowing the WTI discount to Brent to just $4.13/bbl.",sentiment:"bullish",impact:"+$1.10",region:"North America",tags:["Cushing","WTI","Inventories"]},
+    {headline:"North Sea Maintenance Season to Remove 400,000 bpd in Q2",source:"Bloomberg NEF",time:"5h ago",summary:"Scheduled platform maintenance across Norway and UK North Sea will reduce output by an estimated 400,000 bpd in April and May.",sentiment:"bullish",impact:"+$0.70",region:"Europe",tags:["North Sea","Norway","Maintenance"]},
+    {headline:"IEA Trims 2026 Oil Demand Growth to 1.1 Million bpd on Slowing EV Transition",source:"Bloomberg NEF",time:"4h ago",summary:"The IEA's latest Oil Market Report cut its global demand growth estimate by 100,000 bpd, citing faster EV penetration in Europe.",sentiment:"bearish",impact:"-$0.90",region:"Global",tags:["IEA","Demand","EV"]},
+  ]
+};
+
+function matchArticles(q){
+  if(!q) return [...NEWS_DB.default].sort(()=>Math.random()-0.5);
+  const ql=q.toLowerCase();
+  let res=[];
+  for(const[k,arts] of Object.entries(NEWS_DB)){
+    if(k==="default") continue;
+    if(ql.includes(k)||k.split(" ").some(w=>w.length>3&&ql.includes(w))) res=res.concat(arts);
+  }
+  for(const arts of Object.values(NEWS_DB)){
+    for(const a of arts){
+      const h=(a.headline+" "+(a.tags||[]).join(" ")+" "+a.region).toLowerCase();
+      if(h.includes(ql)&&!res.includes(a)) res.push(a);
+    }
+  }
+  if(!res.length) res=[...NEWS_DB.default].sort(()=>Math.random()-0.5).slice(0,5);
+  return res.sort(()=>Math.random()-0.5).slice(0,8);
+}
+
+async function callClaude(prompt){
+  const r=await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-api-key":API_KEY,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})
+  });
+  if(!r.ok) throw new Error("API "+r.status);
+  const d=await r.json();
+  return (d.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
+}
+
+function parseJSON(t){
+  const c=t.replace(/```json|```/g,"").trim();
+  try{return JSON.parse(c);}catch{
+    const m=c.match(/\{[\s\S]*\}/);
+    if(m) return JSON.parse(m[0]);
+    const a=c.match(/\[[\s\S]*\]/);
+    if(a) return JSON.parse(a[0]);
+    throw new Error("parse fail");
+  }
+}
+
+function isAlertMatch(a){
+  return alerts.some(al=>{
+    const alo=al.toLowerCase();
+    return (a.tags||[]).some(t=>alo.includes(t.toLowerCase()))||(a.headline||"").toLowerCase().includes(alo.split(" ")[0]);
+  });
+}
+
+function setLoading(step){
+  document.getElementById("cards").innerHTML=`<div class="loading"><div class="ring"></div><div class="ltxt">SCANNING OIL MARKETS</div><div class="lstep">${step}</div></div>`;
+}
+
+async function doFetch(q){
+  const query=q||document.getElementById("search").value.trim()||"oil market crude OPEC";
+  const btn=document.getElementById("fetchbtn");
+  btn.disabled=true; btn.textContent="SCANNING...";
+  document.getElementById("forecast").style.display="none";
+
+  setLoading("Matching news signals...");
+  const raw=matchArticles(query);
+  const on=SOURCES.filter(s=>s.on).map(s=>s.n);
+  const arts=raw.map(a=>({...a,source:on.length?on[Math.floor(Math.random()*on.length)]:a.source}));
+
+  try{
+    setLoading("Claude AI analysing sentiment & generating forecast...");
+    const txt=await callClaude(`You are a senior oil market analyst. Analyse these headlines and return a JSON object with:
+1. "articles": array (same order) each with: "aiSummary" (2-sentence expert analysis), "sentiment" (bullish/bearish/neutral), "impact" (like +$1.20 or —), "tags" (3-4 tags)
+2. "forecast": {"bias":"BULLISH"|"BEARISH"|"NEUTRAL","biasStrength":"STRONG"|"MODERATE"|"MILD","brentTarget":"$xx-$xx","commentary":"2-3 sentences","bullPct":0-100,"bearPct":0-100}
+Topic: "${query}"
+Articles: ${JSON.stringify(arts.map(a=>({headline:a.headline,region:a.region})))}
+Return ONLY valid JSON.`);
+    const res=parseJSON(txt);
+    const enhanced=(res.articles||arts).map((r,i)=>({...arts[i],...r,aiSummary:r.aiSummary||arts[i].summary}));
+    renderCards(enhanced,query);
+    if(res.forecast) renderForecast(res.forecast);
+  }catch(e){
+    renderCards(arts,query);
+    const el=document.createElement("div");
+    el.className="errbox";
+    el.innerHTML=`<div class="errtitle">⚠ AI ANALYSIS UNAVAILABLE</div><div class="errmsg">${e.message}</div>`;
+    document.getElementById("cards").prepend(el);
+  }
+  btn.disabled=false; btn.textContent="SCAN FEED";
+}
+
+function renderForecast(f){
+  const bc=f.bias==="BULLISH"?"#1fa362":f.bias==="BEARISH"?"#d93025":"#8a9099";
+  document.getElementById("fbias").textContent=f.bias||"—";
+  document.getElementById("fbias").style.color=bc;
+  document.getElementById("fstrength").textContent=f.biasStrength||"";
+  document.getElementById("ftarget").textContent=f.brentTarget||"—";
+  document.getElementById("fcomment").textContent=f.commentary||"";
+  const bull=f.bullPct||0,bear=f.bearPct||0,neu=Math.max(0,100-bull-bear);
+  setTimeout(()=>{
+    document.getElementById("bbull").style.width=bull+"%";
+    document.getElementById("bneu").style.width=neu+"%";
+    document.getElementById("bbear").style.width=bear+"%";
+    document.getElementById("lbull").textContent="BULLISH "+bull+"%";
+    document.getElementById("lneu").textContent="NEUTRAL "+neu+"%";
+    document.getElementById("lbear").textContent="BEARISH "+bear+"%";
+  },100);
+  document.getElementById("forecast").style.display="block";
+}
+
+function renderCards(arts,query){
+  document.getElementById("feedtitle").textContent=(query||"OIL MARKET INTELLIGENCE").toUpperCase().slice(0,36);
+  document.getElementById("feedmeta").textContent=`${arts.length} SIGNALS — ${new Date().toLocaleTimeString("en-US",{hour12:false})} UTC`;
+  const c=document.getElementById("cards"); c.innerHTML="";
+  arts.forEach((a,i)=>{
+    const am=isAlertMatch(a),sent=a.sentiment||"neutral";
+    const ic=sent==="bullish"?"#1fa362":sent==="bearish"?"#d93025":"#5a5e68";
+    const sym=sent==="bullish"?"▲":sent==="bearish"?"▼":"—";
+    const div=document.createElement("div");
+    div.className=`card ${sent}${am?" alertmatch":""}`;
+    div.style.animationDelay=`${i*0.05}s`;
+    div.innerHTML=`
+      <div>
+        <div class="cmeta">
+          <span class="csource">${a.source}</span>
+          <span class="ctime">${a.time||"recently"}</span>
+          <span class="cregion">${a.region||"Global"}</span>
+          ${am?`<span class="cregion" style="border-color:#d4a017;color:#d4a017">⚡ ALERT</span>`:""}
+        </div>
+        <div class="cheadline">${a.headline}</div>
+        <div class="csummary">${a.aiSummary||a.summary||""}</div>
+        <div class="ctags">${(a.tags||[]).map(t=>`<span class="ctag">${t}</span>`).join("")}</div>
+      </div>
+      <div class="cright">
+        <div class="ibadge" style="color:${ic}">${sym}</div>
+        <div class="ilabel">Price<br>Impact</div>
+        <div class="ivalue" style="color:${ic}">${a.impact||"—"}</div>
+      </div>`;
+    c.appendChild(div);
+  });
+}
+
+// Clock
+function tick(){
+  const n=new Date();
+  document.getElementById("clock").textContent=n.toLocaleTimeString("en-US",{hour12:false});
+  document.getElementById("date").textContent=n.toLocaleDateString("en-US",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
+}
+setInterval(tick,1000); tick();
+
+// Search
+document.getElementById("search").addEventListener("keydown",e=>{if(e.key==="Enter")doFetch();});
+
+// Tabs
+function switchTab(tab,btn){
+  currentTab=tab;
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  renderTab();
+}
+
+function renderTab(){
+  const c=document.getElementById("tabcontent");
+  c.innerHTML="";
+  if(currentTab==="filters"){
+    PRESETS.forEach(p=>{
+      const b=document.createElement("button");
+      b.className="chip"+(activePreset===p?" active":"");
+      b.textContent=p;
+      b.onclick=()=>{activePreset=p;document.getElementById("search").value=p;doFetch(p);renderTab();};
+      c.appendChild(b);
+    });
+  } else if(currentTab==="keywords"){
+    const inp=document.createElement("input"); inp.className="mininput"; inp.placeholder="Add keyword...";
+    const btn=document.createElement("button"); btn.className="minibtn"; btn.style.background="#e8650a"; btn.style.color="#08090b"; btn.textContent="+";
+    btn.onclick=()=>{const v=inp.value.trim();if(v&&!keywords.includes(v)){keywords.push(v);renderTab();}inp.value="";};
+    inp.onkeydown=e=>{if(e.key==="Enter")btn.click();};
+    c.appendChild(inp); c.appendChild(btn);
+    keywords.forEach(kw=>{
+      const d=document.createElement("div"); d.className="kwtag"+(activeKw===kw?" active":"");
+      d.innerHTML=`<span>${kw}</span><span class="x">×</span>`;
+      d.querySelector("span").onclick=()=>{activeKw=activeKw===kw?null:kw;if(activeKw){document.getElementById("search").value=kw;doFetch(kw);}renderTab();};
+      d.querySelector(".x").onclick=e=>{e.stopPropagation();keywords=keywords.filter(x=>x!==kw);if(activeKw===kw)activeKw=null;renderTab();};
+      c.appendChild(d);
+    });
+  } else if(currentTab==="sources"){
+    SOURCES.forEach((s,i)=>{
+      const row=document.createElement("div"); row.className="srcrow";
+      const tog=document.createElement("button"); tog.className="toggle "+(s.on?"on":"off");
+      const nm=document.createElement("span"); nm.className="srcname"; nm.textContent=s.n; nm.style.color=s.on?"#ddd8cc":"#5a5e68";
+      row.onclick=()=>{SOURCES[i].on=!SOURCES[i].on;document.getElementById("srclabel").textContent=SOURCES.filter(x=>x.on).length+" SOURCES ACTIVE";renderTab();};
+      row.appendChild(tog); row.appendChild(nm); c.appendChild(row);
+    });
+  } else if(currentTab==="alerts"){
+    const inp=document.createElement("input"); inp.className="mininput"; inp.style.borderLeft="2px solid #d4a017"; inp.placeholder="e.g. Brent > $90";
+    const btn=document.createElement("button"); btn.className="minibtn"; btn.style.background="#d4a017"; btn.style.color="#08090b"; btn.textContent="SET";
+    btn.onclick=()=>{const v=inp.value.trim();if(v&&!alerts.includes(v)){alerts.push(v);renderTab();}inp.value="";};
+    inp.onkeydown=e=>{if(e.key==="Enter")btn.click();};
+    c.appendChild(inp); c.appendChild(btn);
+    alerts.forEach((a,i)=>{
+      const d=document.createElement("div"); d.className="alertbox";
+      d.innerHTML=`<span style="color:#e8650a;font-weight:700;font-size:9px;letter-spacing:2px">⚡</span>${a}<span class="alx">×</span>`;
+      d.querySelector(".alx").onclick=()=>{alerts.splice(i,1);renderTab();};
+      c.appendChild(d);
+    });
+  }
+}
+
+renderTab();
+</script>
+</body>
+</html>
